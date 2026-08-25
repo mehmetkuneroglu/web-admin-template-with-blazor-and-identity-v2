@@ -1,0 +1,43 @@
+﻿@page "/Account/Manage/PersonalData"
+
+@using Microsoft.AspNetCore.Identity
+@using BlazorWithIdentity.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+
+<PageTitle>Kişisel Veriler</PageTitle>
+
+<StatusMessage />
+<h3>Kişisel Veriler</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <p>Hesabınız, bize verdiğiniz kişisel verileri içermektedir. Bu sayfa, bu verileri indirmenize veya silmenize olanak tanır.</p>
+        <p>
+            <strong>Bu verilerin silinmesi hesabınızın kalıcı olarak silinmesine yol açacak ve bu durum geri yüklenemez.</strong>
+        </p>
+        <form action="Account/Manage/DownloadPersonalData" method="post">
+            <AntiforgeryToken />
+            <button class="btn btn-primary" type="submit">İndir</button>
+            <p class="d-inline-block">
+            <a href="Account/Manage/DeletePersonalData" class="btn btn-danger">Sil</a>
+        </p>
+        </form>
+        
+    </div>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var user  = await UserManager.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+        }
+    }
+}

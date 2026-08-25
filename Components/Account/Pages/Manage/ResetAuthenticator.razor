@@ -1,0 +1,56 @@
+﻿@page "/Account/Manage/ResetAuthenticator"
+
+@using Microsoft.AspNetCore.Identity
+@using BlazorWithIdentity.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IdentityRedirectManager RedirectManager
+@inject ILogger<ResetAuthenticator> Logger
+
+<PageTitle>Kimlik doğrulama anahtarını sıfırla</PageTitle>
+
+<StatusMessage />
+<h3>Kimlik doğrulama anahtarını sıfırla</h3>
+<div class="alert alert-warning" role="alert">
+    <p>
+        <span class="glyphicon glyphicon-warning-sign"></span>
+        <strong>Kimlik doğrulama anahtarınızı sıfırlarsanız, yeniden yapılandırana kadar kimlik doğrulama uygulamanız çalışmaz.</strong>
+    </p>
+    <p>
+        Bu işlem, kimlik doğrulama uygulamanızı doğrulayana kadar iki faktörlü kimlik doğrulamayı devre dışı bırakır. Kimlik doğrulama uygulamanızın yapılandırmasını tamamlamazsanız hesabınıza erişiminizi kaybedebilirsiniz.
+    </p>
+</div>
+<div>
+    <form @formname="reset-authenticator" @onsubmit="OnSubmitAsync" method="post">
+        <AntiforgeryToken />
+        <button class="btn btn-danger" type="submit">Kimlik doğrulama anahtarını sıfırla</button>
+    </form>
+</div>
+
+@code {
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    private async Task OnSubmitAsync()
+    {
+        var user = await UserManager.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        await UserManager.SetTwoFactorEnabledAsync(user, false);
+        await UserManager.ResetAuthenticatorKeyAsync(user);
+        var userId = await UserManager.GetUserIdAsync(user);
+        Logger.LogInformation("'{UserId}' kimlik numaralı kullanıcı, kimlik doğrulama uygulama anahtarını sıfırladı.", userId);
+
+        await SignInManager.RefreshSignInAsync(user);
+
+        RedirectManager.RedirectToWithStatus(
+            "Account/Manage/EnableAuthenticator",
+            "Kimlik doğrulama uygulamanızın anahtarı sıfırlandı, kimlik doğrulama uygulamanızı yeni anahtarı kullanarak yapılandırmanız gerekecek.",
+            HttpContext);
+    }
+}

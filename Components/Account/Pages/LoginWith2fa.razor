@@ -1,0 +1,105 @@
+﻿@page "/Account/LoginWith2fa"
+@layout LoginLayout
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using BlazorWithIdentity.Data
+
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+@inject ILogger<LoginWith2fa> Logger
+
+<PageTitle>İki faktörlü kimlik doğrulama</PageTitle>
+
+<h1>İki faktörlü kimlik doğrulama</h1>
+<hr />
+<StatusMessage Message="@message" />
+<p>Girişiniz bir kimlik doğrulama uygulamasıyla korunmaktadır. Lütfen kimlik doğrulama kodunuzu aşağıya girin.</p>
+<div class="row">
+    <div class="col-md-4">
+        <EditForm Model="Input" FormName="login-with-2fa" OnValidSubmit="OnValidSubmitAsync" method="post">
+            <input type="hidden" name="ReturnUrl" value="@ReturnUrl" />
+            <input type="hidden" name="RememberMe" value="@RememberMe" />
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert" />
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.TwoFactorCode" id="Input.TwoFactorCode" class="form-control"
+                           autocomplete="off" />
+                <label for="Input.TwoFactorCode" class="form-label">Kimlik doğrulama kodu</label>
+                <ValidationMessage For="() => Input.TwoFactorCode" class="text-danger" />
+            </div>
+            <div class="checkbox mb-3">
+                <label for="remember-machine" class="form-label">
+                    <InputCheckbox @bind-Value="Input.RememberMachine" />
+                    Bu makineyi hatırla
+                </label>
+            </div>
+            <div>
+                <button type="submit" class="w-100 btn btn-lg btn-primary">Giriş Yap</button>
+            </div>
+        </EditForm>
+    </div>
+</div>
+<p>
+    Kimlik doğrulama cihazınıza erişiminiz yok mu? Şunları yapabilirsiniz:
+    <a href="Account/LoginWithRecoveryCode?ReturnUrl=@ReturnUrl">Kurtarma kodu ile giriş yapın</a>.
+</p>
+
+@code {
+    private string? message;
+    private ApplicationUser user = default!;
+
+    [SupplyParameterFromForm]
+    private InputModel Input { get; set; } = default!;
+
+    [SupplyParameterFromQuery]
+    private string? ReturnUrl { get; set; }
+
+    [SupplyParameterFromQuery]
+    private bool RememberMe { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+
+        // Ensure the user has gone through the username & password screen first
+        user = await SignInManager.GetTwoFactorAuthenticationUserAsync() ??
+            throw new InvalidOperationException("İki faktörlü kimlik doğrulama kullanıcısı yüklenemedi.");
+    }
+
+    private async Task OnValidSubmitAsync()
+    {
+        var authenticatorCode = Input.TwoFactorCode!.Replace(" ", string.Empty).Replace("-", string.Empty);
+        var result = await SignInManager.TwoFactorAuthenticatorSignInAsync(authenticatorCode, RememberMe,
+Input.RememberMachine);
+        var userId = await UserManager.GetUserIdAsync(user);
+
+        if (result.Succeeded)
+        {
+            Logger.LogInformation("'{UserId}' kimlik numaralı kullanıcı 2 faktörlü kimlik doğrulama ile giriş yaptı.", userId);
+            RedirectManager.RedirectTo(ReturnUrl);
+        }
+        else if (result.IsLockedOut)
+        {
+            Logger.LogWarning("'{UserId}' kimlik numaralı kullanıcının hesabı kilitlendi.", userId);
+            RedirectManager.RedirectTo("Account/Lockout");
+        }
+        else
+        {
+            Logger.LogWarning("ID numarası belirtilen kullanıcı için geçersiz kimlik doğrulama kodu girildi. '{UserId}'.", userId);
+            message = "Hata: Geçersiz kimlik doğrulama kodu.";
+        }
+    }
+
+    private sealed class InputModel
+    {
+        [Required]
+        [StringLength(7, ErrorMessage = "{0} en az {2}, en fazla {1} karakter uzunluğunda olmalıdır.", MinimumLength = 6)]
+        [DataType(DataType.Text)]
+        [Display(Name = "Kimlik doğrulama kodu")]
+        public string? TwoFactorCode { get; set; }
+
+        [Display(Name = "Bu cihazı hatırla")]
+        public bool RememberMachine { get; set; }
+    }
+}

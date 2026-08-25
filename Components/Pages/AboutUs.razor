@@ -1,0 +1,38 @@
+﻿@page "/ManageAboutUs"
+@attribute [StreamRendering]
+@attribute [Authorize]
+<PageTitle>Hakkımızda</PageTitle>
+<div class="d-flex">
+    <div class="p-2">
+        <h1 class="my-3">Hakkımızda alanını yönetin</h1>
+        <form action="">
+
+            <div class="form-group mb-3">
+                <label class="form-label" for="Title">Başlık</label>
+                <input class="form-control" type="text" name="Title" id="Title">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="Description">Açıklama</label>
+                <textarea class="form-control" rows="5" name="Description" id="Description"></textarea>
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="Vision">Vizyonumuz</label>
+                <input class="form-control" type="text" name="Vision" id="Vision">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="Mission">Misyonumuz</label>
+                <input class="form-control" type="text" name="Mission" id="Mission">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="ImageUrl">Fotoğraf</label>
+                <input class="form-control" type="file" name="ImageUrl" id="ImageUrl">
+            </div>
+            <div class="form-group mb-3">
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a href="/" class="btn btn-secondary">Vazgeç</a>
+            </div>
+
+       
+        </form>
+    </div>
+</div>

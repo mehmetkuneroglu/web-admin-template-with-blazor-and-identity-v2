@@ -1,0 +1,73 @@
+﻿@page "/Account/Manage/Disable2fa"
+
+@using Microsoft.AspNetCore.Identity
+@using BlazorWithIdentity.Data
+
+@inject UserManager<ApplicationUser> UserManager
+@inject IdentityRedirectManager RedirectManager
+@inject ILogger<Disable2fa> Logger
+
+<PageTitle>İki faktörlü kimlik doğrulamasını (2FA) devre dışı bırak</PageTitle>
+
+<StatusMessage />
+<h3>İki faktörlü kimlik doğrulamasını (2FA) devre dışı bırak</h3>
+
+<div class="alert alert-warning" role="alert">
+    <p>
+        <strong>Bu işlem yalnızca iki faktörlü kimlik doğrulamayı (2FA) devre dışı bırakır.</strong>
+    </p>
+    <p>
+        İki faktörlü kimlik doğrulamasını devre dışı bırakmak, kimlik doğrulama uygulamalarında kullanılan anahtarları değiştirmez. Kimlik doğrulama uygulamasında kullanılan anahtarı değiştirmek istiyorsanız, <a href="Account/Manage/ResetAuthenticator">kimlik doğrulama anahtarlarınızı sıfırlamanız gerekir.</a>
+    </p>
+</div>
+
+<div>
+    <form @formname="disable-2fa" @onsubmit="OnSubmitAsync" method="post">
+        <AntiforgeryToken />
+        <button class="btn btn-danger" type="submit">2FA'yı Devre Dışı Bırak</button>
+    </form>
+</div>
+
+@code {
+    private ApplicationUser? user;
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        user = await UserManager.GetUserAsync(HttpContext.User);
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        if (HttpMethods.IsGet(HttpContext.Request.Method) && !await UserManager.GetTwoFactorEnabledAsync(user))
+        {
+            throw new InvalidOperationException("İki faktörlü kimlik doğrulama (2FA) şu anda etkin olmadığı için kullanıcı için devre dışı bırakılamıyor.");
+        }
+    }
+
+    private async Task OnSubmitAsync()
+    {
+        if (user is null)
+        {
+            RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
+            return;
+        }
+
+        var disable2faResult = await UserManager.SetTwoFactorEnabledAsync(user, false);
+        if (!disable2faResult.Succeeded)
+        {
+            throw new InvalidOperationException("İki faktörlü kimlik doğrulama (2FA)  devre dışı bırakılırken beklenmedik bir hata oluştu.");
+        }
+
+        var userId = await UserManager.GetUserIdAsync(user);
+        Logger.LogInformation("'{UserId}' kimlik numaralı kullanıcı iki faktörlü kimlik doğrulamasını (2FA) devre dışı bıraktı.", userId);
+        RedirectManager.RedirectToWithStatus(
+            "Account/Manage/TwoFactorAuthentication",
+            "İki faktörlü kimlik doğrulama (2FA) devre dışı bırakıldı. Bir kimlik doğrulama uygulaması kurduğunuzda iki faktörlü kimlik doğrulamayı yeniden etkinleştirebilirsiniz.",
+            HttpContext);
+    }
+}

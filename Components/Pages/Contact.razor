@@ -1,0 +1,58 @@
+﻿@page "/ManageContact"
+@rendermode InteractiveServer
+@attribute [Authorize]
+<PageTitle>İletişim</PageTitle>
+
+<h1>İletişim Bilgilerinizi Yönetin</h1>
+<form action="">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <div class="form-group mb-3">
+                <label class="form-label" for="PhoneNumber1">Telefon1</label>
+                <input class="form-control" type="text" name="PhoneNumber1" id="PhoneNumber1">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="PhoneNumber2">Telefon2</label>
+                <input class="form-control" type="text" name="PhoneNumber2" id="PhoneNumber2">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="Email">Email</label>
+                <input class="form-control" type="text" name="Email" id="Email">
+            </div>
+             <div class="form-group mb-3">
+                <label class="form-label" for="WebSite">Web Site</label>
+                <input class="form-control" type="text" name="WebSite" id="WebSite">
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-group mb-3">
+                <label class="form-label" for="City">İl</label>
+                <input class="form-control" type="text" name="City" id="City">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="District">İlçe</label>
+                <input class="form-control" type="text" name="District" id="District">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="Address">Adres</label>
+                <input class="form-control" type="text" name="Address" id="Address">
+            </div>
+            <div class="form-group mb-3">
+                <label class="form-label" for="PostalCode">Posta Kodu</label>
+                <input class="form-control" type="text" name="PostalCode" id="PostalCode">
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="form-group mb-3">
+        <label class="form-label" for="Location">İşletme Konumu</label>
+        <textarea class="form-control" name="Location" id="Location" rows="4"></textarea>
+    </div>
+    <div class="form-group mb-3">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a href="/" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</form>
+
+
