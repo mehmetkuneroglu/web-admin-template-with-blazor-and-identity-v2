@@ -1,4 +1,4 @@
-# web-admin-template-with-blazor-and-identity
+# web-admin-template-with-blazor-and-identity v2
 Blazor ile kurumsal web site yönetim paneli başlangıç projesi. Identity ile hesap yönetimi hazır. Giriş seviye gerekli bilgiler yer alıyor. Template olarak kullanılacak bu proje hızlı admin paneli geliştirmek için kullanılabilir.
 
 -   Migraations klasörü hazır. appsettings.json dosyasından sqlserver bağlantı dizenizi ekleyin. database update
