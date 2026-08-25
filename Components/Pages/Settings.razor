@@ -1,17 +1,169 @@
 ﻿@page "/settings"
-
+@rendermode InteractiveServer
 @attribute [Authorize]
+@inject ApplicationDbContext _context;
+@inject IWebHostEnvironment Environment
 
 <PageTitle>Ayarlar</PageTitle>
+<div class="d-md-flex d-sm-block">
+    <div class="p-2">
+        <h1 class="my-3">Site Ayarlarını Yapılandırın</h1>
+        <EditForm Model="siteSettings" method="post" OnSubmit="UpdateSettins" FormName="settingsForm">
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-value="siteSettings!.SiteName" placeholder="www.ornek-site.com" />
+                <label class="form-label" for="logo">Site Adı</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-value="siteSettings.LogoUrl" placeholder="Logo Urlsi" disabled/>
+                <label class="form-label" for="logo">LogoUrl</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-value="siteSettings.Slogan" placeholder="Site sloganını girin." />
+                <label class="form-label" for="logo">Slogan</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-value="siteSettings.MetaDescription"
+                           placeholder="Meta açıklaması girin " />
+                <label class="form-label" for="logo">Meta Açıklaması</label>
+            </div>
+            <div class="form-group mb-3">
+                <button type="submit" class="btn btn-primary">Kaydet</button>
+                <a href="/" class="btn btn-secondary">Vazgeç</a>
+            </div>
+        </EditForm>
+    </div>
+    <div class="p-2 site-setting-logo-area">
+        <div class="card p2" >
+            <img class="img-fluid"  src="@siteSettings.LogoUrl" alt="">
+        </div>        
+        <!-- Logo işlemi -->
+        <div class="mt-4">
+            <label class="form-label">Site Logosu</label>
 
-<h1 class="my-3">Site Ayarları</h1>
-<form action="">
-    <div class="form-group mb-3">
-        <label class="form-label" for="logo">Logo</label>
-        <input class="form-control" type="file" name="logo" id="logo">
+            <InputFile class="form-control" OnChange="HandleLogoSelected" accept="image/*" /> <br>
+
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <div class="alert alert-danger mt-2">
+                    @ErrorMessage
+                </div>
+            }
+            @if (LogoFile is not null)
+            {
+                <div class="mt-2">
+                    Seçilen dosya: <strong>@LogoFile.Name</strong>
+                    <br />
+                    Boyut: @(Math.Round(LogoFile.Size / 1024.0 / 1024.0, 2)) MB
+                </div>
+            }
+
+            <button type="button" class="btn btn-primary mt-2" @onclick="SaveLogo" disabled="@(LogoFile is null)">
+                Logoyu Güncelle
+            </button>
+        </div>
     </div>
-    <div class="form-group mb-3">
-        <button type="submit" class="btn btn-primary">Kaydet</button>
-        <a href="/" class="btn btn-secondary">Vazgeç</a>
-    </div>
-</form>
+</div>
+@code {
+    private string? logoUrl;
+    private SiteSetting? siteSettings = new();
+
+    private IBrowserFile? LogoFile;
+
+    private string? ErrorMessage;
+
+    private bool IsSaving;
+
+    private const long MaxFileSize = 5 * 1024 * 1024;
+
+    protected override async Task OnInitializedAsync()
+    {
+        siteSettings = await _context.SiteSettings.FindAsync(1);
+
+    }
+    private void HandleLogoSelected(InputFileChangeEventArgs e)
+    {
+        ErrorMessage = null;
+        LogoFile = null;
+
+        var file = e.File;
+
+        if (!file.ContentType.StartsWith("image/"))
+        {
+            ErrorMessage = "Lütfen geçerli bir görsel dosyası seçin.";
+            return;
+        }
+
+        if (file.Size > MaxFileSize)
+        {
+            ErrorMessage = "Logo dosyası 5 MB'dan büyük olamaz.";
+            return;
+        }
+
+        LogoFile = file;
+    }
+    private async Task SaveLogo()
+    {
+        if (LogoFile is null)
+            return;
+
+        IsSaving = true;
+        ErrorMessage = null;
+
+        try
+        {
+            var folder = Path.Combine(
+                Environment.WebRootPath,
+                "images",
+                "logo"
+            );
+
+            Directory.CreateDirectory(folder);
+
+            var extension = Path.GetExtension(LogoFile.Name);
+            var fileName = Path.GetFileNameWithoutExtension(LogoFile.Name);
+
+            fileName = fileName
+                .Trim()
+                .ToLowerInvariant()
+                .Replace(" ", "-");
+
+            var finalFileName = $"{fileName}{extension}";
+
+            var filePath = Path.Combine(folder, finalFileName);
+
+            await using var stream =
+                LogoFile.OpenReadStream(MaxFileSize);
+
+            await using var fileStream =
+                new FileStream(filePath, FileMode.Create);
+
+            await stream.CopyToAsync(fileStream);
+
+            siteSettings.LogoUrl =
+                $"/images/logo/{finalFileName}";
+
+            //await SiteSettingsRepository.UpdateAsync(SiteSettings);
+            await _context.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = "Logo yüklenirken bir hata oluştu.";
+            Console.WriteLine(ex);
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+
+    async Task UpdateLogo()
+    {
+        siteSettings!.LogoUrl = logoUrl;
+        await _context.SaveChangesAsync();
+    }
+    void UpdateSettins()
+    {
+        _context.SiteSettings.Update(siteSettings);
+        _context.SaveChanges();
+    }
+}

@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using BlazorWithIdentity.Components;
 using BlazorWithIdentity.Components.Account;
 using BlazorWithIdentity.Data;
+using BlazorWithIdentity.Data.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -19,25 +20,35 @@ builder.Services.AddAuthentication(options =>
     {
         options.DefaultScheme = IdentityConstants.ApplicationScheme;
         options.DefaultSignInScheme = IdentityConstants.ExternalScheme;
+        
     })
     .AddIdentityCookies();
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
+
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+        
     })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddClaimsPrincipalFactory<CustomUserClaimsPrincipalFactory>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
+    
+
 // builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
 builder.Services.AddTransient<IEmailSender<ApplicationUser>, EmailSender>();
+
+builder.Services.AddScoped<IAboutUsRepository,AboutUsRepository>();
+builder.Services.AddScoped<IContactRepository,ContactRepository>();
 
 var app = builder.Build();
 

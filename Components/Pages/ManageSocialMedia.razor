@@ -1,0 +1,100 @@
+﻿@page "/manage-social-media"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@inject ApplicationDbContext _context;
+@inject NavigationManager NavigationManager
+
+
+<PageTitle>Ayarlar</PageTitle>
+<div class="d-md-flex d-sm-block">
+    <div class="p-2 ">
+        <h1 class="my-3">Sosyal medya adreslerini yönetin</h1>
+        <div class="table-responsive">
+        <table class="table table-bordered table-hover table-striped">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Sosyal Medya</th>
+                    <th>Url adresi</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @{int count=0;}
+                @foreach (var sm in socialMedias)
+                {
+                    count++;
+                    <tr>
+                        <td>@sm.Id</td>
+                        <td>@sm.Name</td>
+                        <td>@sm.Url</td>
+                        <td>
+                            <a href="/edit-social-media/@sm.Id" class="btn btn-sm btn-success">Güncelle</a>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal"
+                                    data-bs-target="#exampleModal+@count">
+                                Sil
+                            </button>
+                            <div class="modal fade" id="exampleModal+@count" tabindex="-1" aria-labelledby="exampleModalLabel"
+                                 aria-hidden="true">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h1 class="modal-title fs-5" id="exampleModalLabel">@sm.Name adresini silmek
+                                                üzeresiniz.</h1>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                                        aria-label="Close"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                Bu sosyal medya adresini silmek istediğinize emin misiniz?
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-secondary"
+                                                        data-bs-dismiss="modal">Close</button>
+                                                <button class="btn btn-sm btn-danger" @onclick="() => Delete(sm.Id)" data-bs-dismiss="modal">
+                                                    Sil
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+
+            </table>
+            </div>
+            <a class="btn btn-primary" href="/create-social-media" @onclick="() => Create()">Sosyal Medya Adresi Ekle</a>
+        </div>
+    </div>
+
+<!-- Modal -->
+
+
+@code {
+
+    private IEnumerable<SocialMedia> socialMedias = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        socialMedias = _context.SocialMedias.ToList();
+    }
+
+    private async Task Delete(int id)
+    {
+        var entity = await _context.SocialMedias.FindAsync(id);
+
+        if (entity is null)
+            return;
+
+        _context.SocialMedias.Remove(entity);
+        await _context.SaveChangesAsync();
+
+        socialMedias = _context.SocialMedias.ToList();
+    }
+    void Create()
+    {
+        NavigationManager.NavigateTo("/create-social-media");
+    }
+}

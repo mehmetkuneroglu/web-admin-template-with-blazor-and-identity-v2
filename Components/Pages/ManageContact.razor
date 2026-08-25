@@ -1,0 +1,97 @@
+﻿@page "/ManageContact"
+@rendermode InteractiveServer
+
+@attribute [Authorize]
+
+@inject IContactRepository ContactRepo
+
+<PageTitle>İletişim</PageTitle>
+
+<h1>İletişim Bilgilerinizi Yönetin</h1>
+@if(@contact is null)
+{
+    <div>Yükleniyor...</div>
+}
+else
+{
+<div class="bg-@resultClass p-@sayi rounded-3 text-white my-@sayi">@resultMessage</div>
+<EditForm method="post" Model="contact" OnValidSubmit="UpdateContact" FormName="contactForm">
+    <div class="row g-3">
+        <div class="col-md-6">             
+            <div class="form-floating mb-3">
+                <InputText  @bind-Value="contact.PhoneNumber1" class="form-control" type="text" placeholder="0500 000 00 00"/>
+                <label class="form-label" for="contact.PhoneNumber1">Telefon1</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" type="text" @bind-Value="contact.PhoneNumber2" placeholder="0500 000 00 00"/>
+                <label class="form-label" for="contact.PhoneNumber2">Telefon2</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.Email" type="text"  placeholder="ornek@email.com" />
+                <label class="form-label" for="contact.Email">Email</label>
+            </div>
+             <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.WebSite" type="text"  placeholder="www.orneksite.com" />
+                <label class="form-label" for="contact.WebSite">Web Site</label>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.City" type="text"  placeholder="İliniz" />
+                <label class="form-label" for="contact.City">İl</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.District" type="text" placeholder="İlçeniz" />
+                <label class="form-label" for="contact.District">İlçe</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.Address" type="text" placeholder="Adresiniz" />
+                <label class="form-label" for="contact.Address">Adres</label>
+            </div>
+            <div class="form-floating mb-3">
+                <InputText class="form-control" @bind-Value="contact.PostalCode" type="text" placeholder="Posta Kodunuz" />
+                <label class="form-label" for="contact.PostalCode">Posta Kodu</label>
+            </div>
+        </div>
+    </div>
+
+   
+    <div class="form-group mb-3">
+        <label class="form-label" for="contact.Location">İşletme Konumu</label>
+        <InputTextArea  class="form-control" @bind-Value="contact.Location" rows="4" placeholder="Google maps html kodu" ></InputTextArea>
+    </div>
+    <div class="form-group mb-3">
+        <button type="submit" class="btn btn-primary">Kaydet</button>
+        <a href="/" class="btn btn-secondary">Vazgeç</a>
+    </div>
+</EditForm>
+}
+@code{
+    private Contact? contact;
+    private string? resultMessage;
+    private string? resultClass;
+    private int sayi=0;
+
+    protected override  async Task OnInitializedAsync()
+    {        
+        contact =await ContactRepo.FindById(1);
+    }
+
+    async Task UpdateContact()
+    {
+        var result = await ContactRepo.UpdateContact(contact!);
+        if(result)
+        {
+            resultMessage="Kayıt başarılı";
+            resultClass= "success";
+            sayi=3;
+        }
+        else{
+            resultMessage="Kayıt başarısız oldu";
+            resultClass= "danger";
+            sayi=3;
+        }
+    }
+}
+
+

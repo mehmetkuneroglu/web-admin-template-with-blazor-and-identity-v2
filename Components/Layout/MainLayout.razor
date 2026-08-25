@@ -1,21 +1,34 @@
-﻿@inherits LayoutComponentBase
+﻿@using Microsoft.AspNetCore.Identity
 
-<div class="page">
+@inherits LayoutComponentBase
+@inject UserManager<ApplicationUser> UserManager
+<div class="page vh-100">
     <div class="sidebar">
         <NavMenu />
     </div>
 
     <main>
         <div class="top-row px-4">
-             <a href="https://zenesku.com" target="_blank">Web</a>
-            <a href="https://zenesku.com/home/contact" target="_blank">Geliştirici</a>
+            <AuthorizeView>
+                <Authorized>
+                    <div class="nav-item px-3">
+                        <NavLink class="" href="Account/Manage">
+                            <i class="bi bi-person me-1"></i> @context.User.FindFirst("FullName")?.Value
+                        </NavLink>
+                    </div>
+                </Authorized>
+            </AuthorizeView>
+            <a href="https://zenesku.com" target="_blank"><i class="bi bi-globe me-1"></i> Web</a>
+
         </div>
 
-        <article class="content px-4">
+        <article class="content px-4 pb-4">
             @Body
-        </article>
+        </article>                
     </main>
+    
 </div>
+
 
 <div id="blazor-error-ui" data-nosnippet>
     Beklenmedik bir hata oluştu.

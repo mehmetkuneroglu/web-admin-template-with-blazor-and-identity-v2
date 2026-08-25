@@ -19,11 +19,42 @@
             <DataAnnotationsValidator />
             <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
-                <input type="text" value="@username" id="username" class="form-control" placeholder="Kullanıcı adınızı seçin." disabled />
+                <InputText @bind-Value="Input.Name" id="Input.Name" class="form-control"
+                           placeholder="Adınızı giriniz" />
+                <label for="Input.Name" class="form-label">Adınız</label>
+                <ValidationMessage For="() => Input.Name" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.Surname" id="Input.Surname" class="form-control"
+                           placeholder="Soyadınızı giriniz." />
+                <label for="Input.Surname" class="form-label">Soyadınız</label>
+                <ValidationMessage For="() => Input.Surname" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <input type="text" value="@username" id="username" class="form-control"
+                       placeholder="Kullanıcı adınızı seçin." disabled />
                 <label for="username" class="form-label">Kullanıcı adınız</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" placeholder="Telefon numaranızı girin" />
+                <InputSelect @bind-Value="Input.Gender" id="Input.Gender" class="form-control"
+                             placeholder="Cinsiyetinizi seçiniz.">
+                    @foreach (var gender in Enum.GetValues<Gender>().OrderByDescending(x => ((int)x)))
+                    {
+                        <option value="@gender">@gender</option>
+                    }
+                </InputSelect>
+                <label for="Input.Cinsiyet" class="form-label">Cinsiyet</label>
+                <ValidationMessage For="() => Input.Gender" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputDate @bind-Value="Input.BirthDate" id="Input.BirthDate" class="form-control"
+                           placeholder="Doğum tarihinizi girin" max="@DateTime.Today.AddYears(-12).ToString("dd-MM-yyyy")" />
+                <label for="Input.BirthDate" class="form-label">Doğum Tarihi</label>
+                <ValidationMessage For="() => Input.BirthDate" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control"
+                           placeholder="Telefon numaranızı girin" />
                 <label for="Input.PhoneNumber" class="form-label">Telefon No</label>
                 <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
             </div>
@@ -35,7 +66,7 @@
 @code {
     private ApplicationUser? user;
     private string? username;
-    private string? phoneNumber;
+    private string? phoneNumber;   
 
     [CascadingParameter]
     private HttpContext HttpContext { get; set; } = default!;
@@ -56,12 +87,21 @@
 
         username = await UserManager.GetUserNameAsync(user);
         phoneNumber = await UserManager.GetPhoneNumberAsync(user);
+        if (HttpContext.Request.Method == "GET")
+        {
+            Input.Name = user.Name;
+            Input.Surname = user.Surname;
+            Input.BirthDate = user.Birthdate;
+            Input.Gender = user.Gender.GetValueOrDefault();
 
-        Input.PhoneNumber ??= phoneNumber;
+            Input.PhoneNumber = phoneNumber;
+        }
+
     }
 
     private async Task OnValidSubmitAsync()
     {
+        var user = await UserManager.GetUserAsync(HttpContext.User);
         if (user is null)
         {
             RedirectManager.RedirectToInvalidUser(UserManager, HttpContext);
@@ -77,7 +117,18 @@
                 return;
             }
         }
+        user.Birthdate = Input.BirthDate;
+        user.Name = Input.Name;
+        user.Surname = Input.Surname;
+        user.Gender = Input.Gender;
+        var result = await UserManager.UpdateAsync(user);
+        if (!result.Succeeded)
+        {
+            RedirectManager.RedirectToCurrentPageWithStatus("Hata oluştu.", HttpContext);
+            return;
+        }
 
+            
         await SignInManager.RefreshSignInAsync(user);
         RedirectManager.RedirectToCurrentPageWithStatus("Profiliniz güncellendi.", HttpContext);
     }
@@ -87,5 +138,9 @@
         [Phone]
         [Display(Name = "Telefon No")]
         public string? PhoneNumber { get; set; }
+        public string? Name { get; set; }
+        public string? Surname { get; set; }
+        public Gender Gender { get; set; }
+        public DateOnly? BirthDate { get; set; }
     }
 }

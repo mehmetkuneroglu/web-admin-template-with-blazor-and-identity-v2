@@ -1,0 +1,80 @@
+﻿@page "/ManageAboutUs"
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+@inject IAboutUsRepository AboutUsRepo
+
+<PageTitle>Hakkımızda</PageTitle>
+
+<div class="d-flex">
+    <div class="p-2">
+        <h1 class="my-2">Hakkımızda alanını yönetin</h1>
+        <div class="bg-@resultClass p-@sayi rounded-3 text-white my-@sayi">@resultMessage</div>
+        @if (@aboutUs is null)
+        {
+            <div>Yükleniyor...</div>
+        }
+        else
+        {
+            <form @onsubmit="UpdateAboutUs" @onsubmit:preventDefault method="post">
+
+                <div class="form-floating mb-3">
+                    <input class="form-control" type="text" @bind="aboutUs?.Title" name="Title" id="Title">
+                    <label class="form-label" for="Title">Başlık</label>
+                </div>
+                <div class="form-floating mb-3">
+                    <textarea class="form-control" style="height: 200px;" rows="5" @bind="aboutUs?.Description"
+                              name="Description" id="Description"></textarea>
+                    <label class="form-label" for="Description">Açıklama</label>
+                </div>
+                <div class="form-floating mb-3">
+                    <input class="form-control" type="text" @bind="aboutUs?.Vision" name="Vision" id="Vision">
+                    <label class="form-label" for="Vision">Vizyonumuz</label>
+                </div>
+                <div class="form-floating mb-3">
+                    <input class="form-control" type="text" @bind="aboutUs?.Mission" name="Mission" id="Mission">
+                    <label class="form-label" for="Mission">Misyonumuz</label>
+                </div>
+                <div class="form-floating mb-3">
+                    <input class="form-control" type="text" @bind="aboutUs?.ImageUrl" name="ImageUrl" id="ImageUrl">
+                    <label class="form-label" for="ImageUrl">Fotoğraf</label>
+                </div>
+                <div class="form-group mb-3">
+                    <button type="submit" class="btn btn-primary">Kaydet</button>
+                    <a href="/" class="btn btn-secondary">Vazgeç</a>
+                </div>
+            </form>
+        }
+    </div>
+</div>
+
+@code {
+    private AboutUs? aboutUs;
+    protected override async Task OnInitializedAsync()
+    {
+        //await Task.Delay(500);
+        aboutUs = await AboutUsRepo.FindById(1);
+
+    }
+    private string? resultMessage;
+    private string? resultClass;
+    private int sayi = 0;
+
+    async Task UpdateAboutUs()
+    {
+        var result = await AboutUsRepo.UpdateAboutUs(aboutUs!);
+        if (result)
+        {
+            resultMessage = "Kayıt başarılı";
+            resultClass = "success";
+            sayi = 3;
+        }
+        else
+        {
+            resultMessage = "Kayıt başarısız oldu";
+            resultClass = "danger";
+            sayi = 3;
+        }
+
+    }
+}
